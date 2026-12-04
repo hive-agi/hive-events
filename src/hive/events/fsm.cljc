@@ -113,15 +113,30 @@
 
 (defn- sci-evaluator
   "The default EDN predicate evaluator: a fresh SCI context, form -> value.
-   On the JVM sci.core is resolved here, on first use, so a consumer whose
-   predicates are all fns (every `(require 'hive.events)`) never loads SCI."
-  []
-  #?(:clj (let [init (requiring-resolve 'sci.core/init)
-                eval-form (requiring-resolve 'sci.core/eval-form)
-                ctx (init {})]
-            (fn [form] (eval-form ctx form)))
-     :cljs (let [ctx (sci/init {})]
-             (fn [form] (sci/eval-form ctx form)))))
+
+   Classpath contract: org.babashka/sci is NOT a dependency of hive-events.
+   A consumer whose dispatch predicates are all fns never needs it. A consumer
+   with EDN (quoted form) predicates, and every ClojureScript consumer of this
+   namespace, must declare org.babashka/sci in its own deps.
+
+   On the JVM sci.core is resolved here, on first use, through `resolve-fn`
+   (default `requiring-resolve`). Without SCI on the classpath it throws
+   ex-info with :hive.events.fsm/missing-dep 'org.babashka/sci in its data and
+   the resolution failure as its cause."
+  ([] (sci-evaluator #?(:clj requiring-resolve :cljs nil)))
+  ([resolve-fn]
+   #?(:clj (let [[init eval-form]
+                 (try
+                   [(resolve-fn 'sci.core/init) (resolve-fn 'sci.core/eval-form)]
+                   (catch java.io.FileNotFoundException e
+                     (throw (ex-info (str "EDN dispatch predicates need org.babashka/sci on the classpath;"
+                                          " add it to your deps, or use fn predicates")
+                                     {::missing-dep 'org.babashka/sci}
+                                     e))))
+                 ctx (init {})]
+             (fn [form] (eval-form ctx form)))
+      :cljs (let [ctx (sci/init {})]
+              (fn [form] (sci/eval-form ctx form))))))
 
 (defn- compile-dispatches
   "Compile all dispatch predicates in the FSM spec. `evaluator-factory` builds
