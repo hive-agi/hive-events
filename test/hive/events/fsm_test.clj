@@ -26,6 +26,22 @@
                      (fsm/run))]
       (is (= 4 (:count result))))))
 
+(deftest edn-predicate-without-sci-is-a-clear-error
+  (testing "SCI missing from the classpath answers ex-info naming the dep, not a bare FileNotFoundException"
+    (let [missing (fn [sym]
+                    (throw (java.io.FileNotFoundException.
+                            (str "Could not locate " (namespace sym) " on classpath."))))
+          ex (try (#'fsm/compile-dispatches
+                   {:fsm {::fsm/start {:handler    (fn [_r data] data)
+                                       :dispatches [[::fsm/end '(constantly true)]]}}}
+                   #(#'fsm/sci-evaluator missing))
+                  nil
+                  (catch clojure.lang.ExceptionInfo e e))]
+      (is (some? ex))
+      (is (= 'org.babashka/sci (::fsm/missing-dep (ex-data ex))))
+      (is (re-find #"org.babashka/sci" (ex-message ex)))
+      (is (instance? java.io.FileNotFoundException (ex-cause ex))))))
+
 (deftest fn-dispatch-predicates-never-build-an-evaluator
   (testing "an all-fn spec compiles without asking for the EDN evaluator"
     (let [asked (atom 0)
