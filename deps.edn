@@ -17,16 +17,21 @@
                       io.github.hive-agi/hive-spi {:mvn/version "1.4.21"}
                       org.clojure/test.check {:mvn/version "1.1.3"}
                       org.babashka/sci {:mvn/version "0.15.59"}
-                      ;; the complexity ratchet reads src/ with rewrite-clj
+                      ;; the complexity ratchet (hive-test.ratchet.complexity)
+                      ;; reads src/ with rewrite-clj
+                      io.github.hive-agi/hive-test {:mvn/version "0.6.2"}
                       rewrite-clj/rewrite-clj {:mvn/version "1.3.59"}}
          :main-opts ["-m" "cognitect.test-runner"]
          :exec-fn cognitect.test-runner.api/test}
 
-  ;; complexity ratchet: `clojure -M:ratchet` lowers the baseline rows,
-  ;; `clojure -M:ratchet --init` writes every live row (first run only)
-  :ratchet {:extra-paths ["test"]
-            :extra-deps {rewrite-clj/rewrite-clj {:mvn/version "1.3.59"}}
-            :main-opts ["-m" "hive-ratchet.complexity"]}
+  ;; complexity ratchet (hive-test.ratchet.complexity): `clojure -M:ratchet`
+  ;; lowers the baseline rows, `clojure -M:ratchet --init` writes every live
+  ;; row (first run only)
+  :ratchet {:extra-deps {io.github.hive-agi/hive-test {:mvn/version "0.6.2"}
+                         rewrite-clj/rewrite-clj {:mvn/version "1.3.59"}}
+            :main-opts ["-m" "hive-test.ratchet.complexity"
+                        "--baseline" "test/resources/hive_ratchet/complexity_baseline.edn"
+                        "--roots" "src"]}
 
   :build {:deps {io.github.hive-agi/hive-build {:mvn/version "0.3.5"}}
           :ns-default hive-build.api}}}
