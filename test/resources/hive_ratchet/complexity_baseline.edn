@@ -1,0 +1,11 @@
+{:since "2026-12-07"
+ :thresholds {:arity 4, :body-loc 48, :cyclomatic 9, :nesting-depth 6, :rebinding 0}
+ :functions
+ {"src/hive/events/cloudevents.cljc::decode-utf8" {:cyclomatic 13, :nesting-depth 7}
+  "src/hive/events/cloudevents.cljc::rfc3339?" {:cyclomatic 10}
+  "src/hive/events/fsm.cljc::make-sub-fsm-handler" {:body-loc 66}
+  "src/hive/events/fsm.cljc::run" {:body-loc 95, :cyclomatic 11, :nesting-depth 7}
+  "src/hive/events/fsm.cljc::transition" {:arity 5}
+  "src/hive/events/multi.cljc::expand-batch-macro" {:body-loc 82}
+  "src/hive/events/multi.cljc::topo-traverse" {:nesting-depth 7}
+  "src/hive/events/multi.cljc::validate-ops" {:body-loc 63, :cyclomatic 14}}}
