@@ -8,4 +8,6 @@
   "src/hive/events/fsm.cljc::transition" {:arity 5}
   "src/hive/events/multi.cljc::expand-batch-macro" {:body-loc 82}
   "src/hive/events/multi.cljc::topo-traverse" {:nesting-depth 7}
-  "src/hive/events/multi.cljc::validate-ops" {:body-loc 63, :cyclomatic 14}}}
+  "src/hive/events/multi.cljc::validate-ops" {:body-loc 63, :cyclomatic 14}}
+ :namespaces {:max-lines 400, :over {"src/hive/events/cloudevents.cljc" 403, "src/hive/events/fsm.cljc" 604, "src/hive/events/multi.cljc" 503}}
+ :with-redefs {:count 5, :roots ["src" "test"], :where {"test/hive/events/staleness_test.clj" 5}}}
