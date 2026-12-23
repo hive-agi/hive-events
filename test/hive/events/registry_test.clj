@@ -8,7 +8,8 @@
             [hive.events]
             [hive.events.fx :as fx]
             [hive.events.interceptor :as interceptor]
-            [hive.events.router :as router]))
+            [hive.events.router :as router]
+            [hive.events.log :as log]))
 
 (defn- with-clean-registry [f]
   (let [saved (router/registry-snapshot)]
@@ -58,6 +59,23 @@
     (is (true? (router/append-interceptor! ::e ic)))
     (is (false? (router/append-interceptor! ::e ic)) "same :id appends once")
     (is (= [:extra] (mapv :id (:interceptors (router/get-event ::e)))))))
+
+(deftest append-to-a-missing-event-warns-and-names-it-test
+  (let [lines (atom [])]
+    (log/set-log-fn! (fn [level & args] (swap! lines conj [level (vec args)])))
+    (try
+      (is (false? (router/append-interceptor! ::missing {:id ::step})))
+      (let [[level args] (first @lines)]
+        (is (= :warn level))
+        (is (some #{::missing} args) "the event is named")
+        (is (some #{::step} args) "and so is the interceptor that was lost"))
+      (testing "a repeated append to an event that exists is not a warning"
+        (reset! lines [])
+        (router/reg-event-fx ::e (fn [_ _] {}))
+        (router/append-interceptor! ::e {:id ::step})
+        (is (false? (router/append-interceptor! ::e {:id ::step})))
+        (is (= [] @lines)))
+      (finally (log/set-log-fn! nil)))))
 
 ;; =============================================================================
 ;; Dispatch honours the stored chain and runs the handler exactly once
