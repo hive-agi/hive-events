@@ -214,19 +214,29 @@
   "Append `interceptor` to the chain of an already-registered `id`.
 
    Idempotent on the interceptor's :id. Returns true when appended, false when
-   the event is unregistered or the :id is already in the chain."
+   the :id is already in the chain or the event is unregistered. The second
+   case is logged as a warning that names both: the interceptor is lost, and a
+   later registration of `id` starts from its own chain."
   [id interceptor]
-  (let [appended? (volatile! false)]
+  (let [outcome (volatile! nil)]
     (swap! event-registry
            (fn [handlers]
-             (if-let [entry (get handlers id)]
-               (if (chain-has-id? (:interceptors entry) (:id interceptor))
-                 handlers
-                 (do (vreset! appended? true)
+             (let [entry (get handlers id)]
+               (cond
+                 (nil? entry)
+                 (do (vreset! outcome :missing) handlers)
+
+                 (chain-has-id? (:interceptors entry) (:id interceptor))
+                 (do (vreset! outcome :present) handlers)
+
+                 :else
+                 (do (vreset! outcome :appended)
                      (assoc handlers id
-                            (update entry :interceptors #(conj (vec %) interceptor)))))
-               handlers)))
-    @appended?))
+                            (update entry :interceptors #(conj (vec %) interceptor))))))))
+    (when (= :missing @outcome)
+      (log/warn "interceptor lost: no handler is registered for event" id
+                "interceptor" (:id interceptor)))
+    (= :appended @outcome)))
 
 (defn handler-interceptor
   "Build the terminal interceptor that invokes `handler` and MERGES its effect
